@@ -283,6 +283,10 @@ def _make_fake_desktop_image(width: int = 1920, height: int = 1080) -> Image.Ima
 class WindowsInputControllerUnitTests(unittest.TestCase):
     """Verify Win32 ctypes struct layout and SendInput event synthesis safely."""
 
+    @unittest.skipUnless(
+        sys.platform == "win32",
+        "Win32 LLP64 INPUT struct size check applies only on Windows",
+    )
     def test_input_struct_size_matches_win32_abi(self) -> None:
         expected = 40 if ctypes.sizeof(ctypes.c_void_p) == 8 else 28
         self.assertEqual(ctypes.sizeof(bridge.INPUT), expected)
