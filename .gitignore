@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pair_url
+*.pem
+*.key
+*.log
+dist/
+AI-Work-PC-Bridge.zip
