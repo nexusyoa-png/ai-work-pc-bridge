@@ -6428,6 +6428,23 @@ class VaultMeshBridgeTests(unittest.IsolatedAsyncioTestCase):
             self.server._clients.discard(session)
 
 
+def _python_command(test: unittest.TestCase) -> str:
+    """Python для команд агента в тестах.
+
+    Мост намеренно запрещает командам путь с AppData: там пароли браузеров. А
+    установщик Python для Windows по умолчанию ставит его именно туда, поэтому
+    такой Python зовём по имени — как это делает и сам агент.
+    """
+    exe = Path(sys.executable)
+    if "appdata" not in str(exe).lower():
+        return f'"{exe}"'
+    path = f"{exe.parent}{os.pathsep}{os.environ.get('PATH', '')}"
+    patched = mock.patch.dict(os.environ, {"PATH": path})
+    patched.start()
+    test.addCleanup(patched.stop)
+    return exe.stem
+
+
 class ProjectWorktreeBridgeTests(unittest.IsolatedAsyncioTestCase):
     """Fail-closed tests for local project whitelist, git worktree isolation and traffic-light."""
 
@@ -6543,7 +6560,7 @@ class ProjectWorktreeBridgeTests(unittest.IsolatedAsyncioTestCase):
         # Интерпретатор — всегда «красный»: без подтверждения не выполняется.
         fake_tok = "sk-" + "synthetic" + "1234567890abcdef"
         edit_command = (
-            f'"{sys.executable}" -c "open(\'hello.txt\',\'w\').write(\'v2\\n\'); '
+            f'{_python_command(self)} -c "open(\'hello.txt\',\'w\').write(\'v2\\n\'); '
             f'print(\'{fake_tok}\')"'
         )
         unconfirmed_edit = await self._send(
@@ -7253,7 +7270,7 @@ class ProjectWorktreeStopTests(unittest.IsolatedAsyncioTestCase):
         await self.inbox.put({
             "type": "project_exec",
             "session_id": sid,
-            "command": f'"{sys.executable}" spawn.py',
+            "command": f"{_python_command(self)} spawn.py",
             "confirmed": True,
             "timeout_s": 600,
             "request_id": "x",
